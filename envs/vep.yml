@@ -1,0 +1,8 @@
+name: ngs-vep
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - ensembl-vep=113.0
+  - htslib=1.21
+  - procps-ng

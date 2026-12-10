@@ -1,0 +1,2 @@
+sample,fastq_1,fastq_2
+NA12878,test-data/reads/NA12878_brca1_R1.fastq.gz,test-data/reads/NA12878_brca1_R2.fastq.gz

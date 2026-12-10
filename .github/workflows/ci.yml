@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NXF_ANSI_LOG: false
+
+jobs:
+  unit-tests:
+    name: Python helper tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas matplotlib pytest
+      - run: pytest -q tests/
+
+  docker-pipeline:
+    name: Build image + run pipeline (test profile, Docker)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build pipeline image
+        run: docker build -t ngs-variant-calling:ci .
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "24.10.4"
+
+      - name: Run pipeline (test,docker)
+        run: |
+          nextflow run main.nf -profile test,docker \
+            --core_container ngs-variant-calling:ci \
+            --outdir results_test
+
+      - name: Check outputs
+        run: |
+          set -e
+          for f in results_test/annotation/NA12878.vep.vcf.gz \
+                   results_test/benchmark/NA12878.benchmark.tsv \
+                   results_test/multiqc/multiqc_report.html \
+                   results_test/report/NA12878_summary.md; do
+            test -s "$f" || { echo "missing $f"; exit 1; }
+          done
+          cat results_test/benchmark/NA12878.benchmark.tsv
+          # regression guard: SNV recall/precision on the BRCA1 window must stay high
+          awk -F'\t' '$2=="SNV" && ($8<0.95 || $9<0.95) {print "SNV metrics dropped: " $0; bad=1} END {exit bad}' \
+            results_test/benchmark/NA12878.benchmark.tsv
+          cat results_test/report/NA12878_summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            results_test/report
+            results_test/benchmark/*.tsv
+            results_test/multiqc
+            results_test/pipeline_info
+            .nextflow.log

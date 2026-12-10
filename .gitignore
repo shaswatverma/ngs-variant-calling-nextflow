@@ -1,0 +1,21 @@
+# Nextflow
+/work/
+.nextflow/
+.nextflow.log*
+/results/
+/results_test/
+/null/
+
+# downloaded inputs (recreate with scripts/prepare_data.sh)
+/data/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
