@@ -64,7 +64,7 @@ jobs:
             results_test/benchmark/NA12878.benchmark.tsv
           cat results_test/report/NA12878_summary.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
